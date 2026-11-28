@@ -3,6 +3,7 @@ import copy
 
 import ujson as json
 from PyQt5.QtCore import *
+from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import *
 
 from CollectionGUI import CollectionGUI
@@ -47,6 +48,15 @@ class ItemGUI(QWidget, Ui_Item):
             self.treeView.customContextMenuRequested.connect(self.on_tree_view_custom_context_menu_requested)
 
         self.treeView.clicked.connect(self.on_tree_view_clicked)
+
+        # Ctrl+↑ / Ctrl+↓：把当前列表元素上移 / 下移（仅树控件持焦点时生效，避免打断单元格编辑）
+        self.shortcut_move_up = QShortcut(QKeySequence("Ctrl+Up"), self.treeView)
+        self.shortcut_move_up.setContext(Qt.ShortcutContext.WidgetShortcut)
+        self.shortcut_move_up.activated.connect(self.on_move_list_item_up)
+
+        self.shortcut_move_down = QShortcut(QKeySequence("Ctrl+Down"), self.treeView)
+        self.shortcut_move_down.setContext(Qt.ShortcutContext.WidgetShortcut)
+        self.shortcut_move_down.activated.connect(self.on_move_list_item_down)
 
         self.showInvalidButton.setText(self.tr("Show invalid entries"))
         self.show_invalid = False
@@ -302,6 +312,43 @@ class ItemGUI(QWidget, Ui_Item):
         index = self.treeView.currentIndex()
         if index.isValid():
             self.treeView.expandRecursively(index)
+
+    @log_exception(True)
+    def on_move_list_item_up(self):
+        self.move_current_list_item(-1)
+
+    @log_exception(True)
+    def on_move_list_item_down(self):
+        self.move_current_list_item(1)
+
+    def move_current_list_item(self, offset: int):
+        if self.readonly:
+            return
+        index = self.treeView.currentIndex()
+        if not index.isValid():
+            return
+        model = index.model()
+        if hasattr(model, 'mapToSource'):
+            srcModel, item, srcIndex = model.getSourceModelItemIndex(index)
+        else:
+            srcModel, item, srcIndex = model, index.internalPointer(), index
+
+        # 当前行可能是元素内部的字段，向上找到最近的列表元素
+        target = item
+        while target is not None and target.parent() is not None and not target.parent().is_list():
+            target = target.parent()
+        if target is None or target.parent() is None:
+            return
+
+        if not srcModel.moveListItem(srcModel.index_of(target), offset):
+            return
+
+        newIndex = srcModel.index_of(target)
+        if hasattr(model, 'mapFromSource'):
+            newIndex = model.mapFromSource(newIndex)
+        if newIndex.isValid():
+            self.treeView.setCurrentIndex(newIndex)
+            self.treeView.scrollTo(newIndex)
 
     @log_exception(True)
     def on_del_item(self, checked: bool = False) -> None:
