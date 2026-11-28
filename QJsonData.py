@@ -581,6 +581,43 @@ class QJsonModel(QAbstractItemModel):
                 del item.parent().mChilds[item.key()]
                 self.endRemoveRows()
 
+    def moveListItem(self, index: QModelIndex, offset: int) -> bool:
+        """把列表元素上移 offset=-1 / 下移 offset=+1，并按新顺序重排序号；返回是否移动成功"""
+        if not index.isValid() or offset == 0:
+            return False
+        item = index.internalPointer()
+        parentItem = item.parent()
+        if parentItem is None or not parentItem.is_list():
+            return False
+        keys = list(parentItem.mChilds.keys())
+        if item.key() not in keys:
+            return False
+        row = keys.index(item.key())
+        dest = row + offset
+        if dest < 0 or dest >= len(keys):
+            return False
+
+        parentIndex = self.index_of(parentItem)
+        # 上移插到目标行之前，下移插到目标行之后
+        insertAt = dest if offset < 0 else dest + 1
+        if not self.beginMoveRows(parentIndex, row, row, parentIndex, insertAt):
+            return False
+
+        keys[row], keys[dest] = keys[dest], keys[row]
+        newChilds = {}
+        for i, key in enumerate(keys):
+            child = parentItem.mChilds[key]
+            child.setKey(str(i))
+            newChilds[str(i)] = child
+        parentItem.mChilds = newChilds
+        self.endMoveRows()
+
+        # 换位后这两行的「序号(名字)」都变了，刷新显示
+        first, last = min(row, dest), max(row, dest)
+        self.dataChanged.emit(self.index(first, 0, parentIndex),
+                              self.index(last, 0, parentIndex))
+        return True
+
     def removeAllListChild(self, index: QModelIndex):
         if index.isValid():
             model = index.model()
