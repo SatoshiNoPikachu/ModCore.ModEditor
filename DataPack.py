@@ -58,7 +58,7 @@ class DataPack:
 
     AllPathBase: dict[str, dict[str, str]] = {}
 
-    AllBaseJsonData: dict[str, dict] = {}
+    AllBaseJsonData: dict[str, dict] = {'Int32': 0, 'Single': .0, 'Boolean': False, 'String': ''}
 
     AllTypeField: dict[str, dict[str, str]] = {}
     AllEnum: dict[str, dict[str, int]] = {}

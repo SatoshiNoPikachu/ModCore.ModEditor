@@ -241,7 +241,7 @@ class ItemGUI(QWidget, Ui_Item):
                 pRefAct = QAction(self.tr("Reference"), menu)
             pRefAct.triggered.connect(self.on_add_ref_item)
             menu.addAction(pRefAct)
-        elif item.field() == "WarpType" or item.field() == "WarpRef" or item.field() is None or item.field() == "" or item.field() == "SpecialWarp" or item.field() == "None" or item.field() == "Boolean" or item.field() == "Int32" or item.field() == "Single" or item.field() == "String":
+        elif item.field() == "WarpType" or item.field() == "WarpRef" or item.field() is None or item.field() == "" or item.field() == "SpecialWarp" or item.field() == "None":
             pass
         else:
             if item.depth() == 1:
@@ -263,7 +263,7 @@ class ItemGUI(QWidget, Ui_Item):
                 pSaveAct.triggered.connect(self.on_save_item)
                 menu.addAction(pSaveAct)
 
-            if item.type() == "list":
+            elif item.type() == "list":
                 pNewAct = QAction(self.tr("New Empty Entry"), menu)
                 pNewAct.triggered.connect(self.on_new_item_to_list)
                 menu.addAction(pNewAct)
@@ -372,6 +372,7 @@ class ItemGUI(QWidget, Ui_Item):
             data = DataBase.AllBaseJsonData[item.field()]
             if item.field() in DataBase.AllEnum:
                 data = 0
+
             child_key = 0
             while str(child_key) in item.mChilds:
                 child_key += 1
