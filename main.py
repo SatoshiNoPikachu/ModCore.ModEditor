@@ -451,8 +451,8 @@ class ModEditorGUI(QMainWindow, Ui_MainWindow):
 
         self.browse_obj(type_name, name)
 
-    def browse_obj(self, type_name, name):
-        file_path = DataBase.AllPath[type_name].get(name)
+    def browse_obj(self, type_name, name, mod_self_readonly=True):
+        file_path = DataBase.AllPath.get(type_name, {}).get(name)
         if file_path is None:
             return
 
@@ -460,16 +460,23 @@ class ModEditorGUI(QMainWindow, Ui_MainWindow):
             self.tabWidget.setCurrentWidget(self.tab_item_dict[file_path]["widget"])
             return
 
+        readonly = True
+        if not mod_self_readonly:
+            readonly = not Path(file_path).resolve().is_relative_to(DataBase.CurModPath)
+
         with open(file_path, "r", encoding='utf-8') as f:
             data = json.load(f)
 
         if Config.ReplaceDefText:
             replace_def_text(data)
 
-        item = ItemGUI.ItemGUI(parent=self.tabWidget, field=type_name, key=file_path, item_name=name, readonly=True)
+        item = ItemGUI.ItemGUI(parent=self.tabWidget, field=type_name, key=file_path, item_name=name, readonly=readonly)
         item.load_json_data(data)
 
-        self.tabWidget.addTab(item, name + self.tr(' (Readonly)'))
+        if readonly:
+            self.tabWidget.addTab(item, name + self.tr(' (Readonly)'))
+        else:
+            self.tabWidget.addTab(item, remove_namespace(name))
         self.tab_item_dict[file_path] = {"widget": item}
         self.tabWidget.setCurrentWidget(item)
 
@@ -664,7 +671,6 @@ class ModEditorGUI(QMainWindow, Ui_MainWindow):
             if not os.path.exists(card_path):
                 with open(card_path, "w", encoding="utf-8") as f:
                     f.write("{\n\n}")
-                print(card_path)
                 self.openTreeViewItem(self.file_model.index(card_path))
             else:
                 QMessageBox.warning(self, self.tr("Warning"), self.tr('A file with the same name exists'))

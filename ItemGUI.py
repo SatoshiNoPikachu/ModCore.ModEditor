@@ -115,7 +115,7 @@ class ItemGUI(QWidget, Ui_Item):
         if v is None:
             return
 
-        Global.MainWindow.browse_obj(t, remove_postfix(v))
+        Global.MainWindow.browse_obj(t, remove_postfix(v), False)
 
     @log_exception(True)
     def on_show_invalid_button_clicked(self, checked: bool = False) -> None:
